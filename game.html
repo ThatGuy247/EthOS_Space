@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EthOS Run!!</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            background: url('images/background.jpg') no-repeat center center fixed;
+            background-size: cover;
+            font-family: 'Press Start 2P', Courier, monospace;
+            color: #ffffff;
+            margin: 0;
+            padding: 10px;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: -1;
+        }
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            background-color: rgba(128, 128, 128, 0.7);
+            padding: 15px;
+            border: 2px solid #800080;
+            border-radius: 5px;
+            box-shadow: 0 0 15px rgba(128, 0, 128, 0.5);
+        }
+        #instructions, #leaderboard {
+            width: 200px;
+            padding: 10px;
+            background-color: rgba(211, 211, 211, 0.8);
+            border: 2px solid #800080;
+            border-radius: 5px;
+            font-size: 10px;
+            line-height: 1.4;
+            text-align: left;
+            color: #000000;
+            text-shadow: 0 0 2px #ffffff;
+        }
+        #banner {
+            width: 100%;
+            height: 73px;
+            margin-bottom: 10px;
+            background-color: rgba(211, 211, 211, 0.8);
+            border: 2px solid #800080;
+            border-radius: 5px;
+        }
+        #banner img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 3px;
+        }
+        .game-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 1);
+            padding: 10px;
+            border: 2px solid #800080;
+            border-radius: 5px;
+            position: relative;
+            box-shadow: 0 0 10px rgba(128, 0, 128, 0.3);
+        }
+        .status-container {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 10px;
+        }
+        #score {
+            font-size: 20px;
+            color: #00FF00;
+            padding: 5px 10px;
+            background-color: rgba(0, 0, 0, 0.8);
+            border: 2px solid #800080;
+            border-radius: 5px;
+            text-shadow: 0 0 8px #00FF00, 0 0 4px #ffffff;
+        }
+        #timer {
+            font-size: 20px;
+            color: #FF0000;
+            padding: 5px 10px;
+            background-color: rgba(0, 0, 0, 0.8);
+            border: 2px solid #800080;
+            border-radius: 5px;
+            text-shadow: 0 0 8px #FF0000, 0 0 4px #ffffff;
+        }
+        #gameCanvas {
+            border: 2px solid #800080;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 5px;
+            transition: box-shadow 0.3s ease;
+        }
+        #gameCanvas:hover {
+            box-shadow: 0 0 20px rgba(128, 0, 128, 0.8);
+        }
+        #startOverlay {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(169, 169, 169, 0.9);
+            padding: 20px;
+            border: 2px solid #800080;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 16px;
+            box-shadow: 0 0 15px rgba(128, 0, 128, 0.5);
+            color: #000000;
+            text-shadow: 0 0 2px #ffffff;
+        }
+        #startOverlay p {
+            margin-bottom: 15px;
+        }
+        #playerNameInput {
+            margin-bottom: 15px;
+            padding: 5px;
+            font-family: 'Press Start 2P', Courier, monospace;
+            font-size: 12px;
+            border: 2px solid #800080;
+            border-radius: 5px;
+            background-color: rgba(255, 255, 255, 0.8);
+            color: #000000;
+        }
+        #startBtn {
+            margin-top: 0;
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: rgba(169, 169, 169, 0.9);
+            border: 2px solid #800080;
+            border-radius: 5px;
+            color: #000000;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        #startBtn:hover {
+            background-color: rgba(211, 211, 211, 0.9);
+            color: #800080;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(128, 0, 128, 0.7);
+        }
+        #gameOver {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(169, 169, 169, 0.9);
+            color: #000000;
+            padding: 20px;
+            border: 2px solid #800080;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 16px;
+            z-index: 10;
+            box-shadow: 0 0 15px rgba(128, 0, 128, 0.5);
+            text-shadow: 0 0 2px #ffffff;
+        }
+        #gameOver img {
+            max-width: 100px;
+            margin: 10px 0;
+            opacity: 0.9;
+        }
+        #restartBtn {
+            margin-top: 10px;
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: rgba(128, 0, 128, 0.9);
+            border: 2px solid #000000;
+            border-radius: 5px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        #restartBtn:hover {
+            background-color: rgba(211, 211, 211, 0.9);
+            color: #800080;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(128, 0, 128, 0.7);
+        }
+        .ethos-link {
+            color: #800080;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .ethos-link:hover {
+            color: #a000a0;
+            text-shadow: 0 0 5px #a000a0;
+        }
+        #copyright {
+            position: fixed;
+            bottom: 10px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 10px;
+            color: #ffffff;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 5px;
+            border-radius: 5px;
+        }
+        #copyright a {
+            color: #800080;
+            text-decoration: underline;
+        }
+        #copyright a:hover {
+            color: #a000a0;
+            text-shadow: 0 0 5px #a000a0;
+        }
+        #leaderboard ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        #leaderboard li {
+            margin-bottom: 5px;
+            color: #000000;
+        }
+        #leaderboard li:hover {
+            color: #800080;
+            text-shadow: 0 0 5px #800080;
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+                padding: 10px;
+            }
+            #instructions, #leaderboard {
+                width: 100%;
+                max-width: 200px;
+            }
+            #banner {
+                height: auto;
+            }
+            .game-box {
+                width: 100%;
+                max-width: 800px;
+            }
+            .status-container {
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+            }
+            #score, #timer {
+                width: 100%;
+                max-width: 200px;
+                text-align: center;
+            }
+            #gameCanvas {
+                width: 100% !important;
+                height: auto !important;
+            }
+            #startOverlay {
+                width: 80%;
+                max-width: 300px;
+            }
+            #gameOver img {
+                max-width: 80px;
+            }
+            #copyright {
+                font-size: 8px;
+                bottom: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div>
+            <div id="instructions">
+                <div id="banner">
+                    <img src="images/banner.png" alt="EthOS Run!!" onload="console.log('Banner image loaded')" onerror="console.error('Banner image failed to load')">
+                </div>
+                <h3>How to play?</h3>
+                <p>Survive 40 seconds, eat EthOS logos to grow and score, avoid larger ones and Bitcoin logos!</p>
+                <ul>
+                    <li><strong>Move</strong>: Use your mouse to steer the spaceship.</li>
+                    <li><strong>Objective</strong>: Eat smaller or equal-sized EthOS logos to grow and earn points based on their size.</li>
+                    <li><strong>EthOS Logos</strong>: Appear from all sides and move across the canvas.</li>
+                    <li><strong>Bitcoin Logos</strong>: Appear from all sides and move across the canvas; eating them reduces points and size.</li>
+                    <li><strong>Game Over</strong>: Collide with a larger EthOS logo, run out of time (40 seconds), or reach zero points after 3 seconds.</li>
+                    <li><strong>Restart</strong>: Click "Restart" to play again.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="game-box">
+            <div class="status-container">
+                <div id="score">Score: 0</div>
+                <div id="timer">Time: 40</div>
+            </div>
+            <canvas id="gameCanvas" width="500" height="500"></canvas>
+            <div id="gameOver">
+                <h2>Game Over</h2>
+                <p id="performanceText"></p>
+                <img src="images/ethos.png" alt="EthOS Logo" onload="console.log('Ethos image loaded')" onerror="console.error('Ethos image failed to load')">
+                <p><a href="https://twitter.com/ethereum_os" target="_blank" class="ethos-link">EthOS</a> IS INEVITABLE</p>
+                <button id="restartBtn">Restart</button>
+            </div>
+            <div id="startOverlay">
+                <p>Enter your name and get ready to eat!</p>
+                <input id="playerNameInput" type="text" placeholder="Your Name" maxlength="20">
+                <button id="startBtn">Start</button>
+            </div>
+        </div>
+        <div>
+            <div id="leaderboard">
+                <h3>Leaderboard</h3>
+                <ul id="leaderboardList"></ul>
+            </div>
+        </div>
+    </div>
+    <div id="copyright">
+        Made with ❤️ by <a href="https://twitter.com/thatguyweb3" target="_blank">ThatGuy</a>
+    </div>
+    <audio id="eatGoodSound" src="https://www.soundjay.com/buttons/beep-01a.mp3"></audio>
+    <audio id="eatBadSound" src="https://www.soundjay.com/buttons/beep-03.mp3"></audio>
+    <audio id="gameOverSound" src="https://www.soundjay.com/science-fiction/sci-fi-alert-1.mp3"></audio>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('score');
+        const timerDisplay = document.getElementById('timer');
+        const gameOverScreen = document.getElementById('gameOver');
+        const restartBtn = document.getElementById('restartBtn');
+        const startBtn = document.getElementById('startBtn');
+        const startOverlay = document.getElementById('startOverlay');
+        const playerNameInput = document.getElementById('playerNameInput');
+        const performanceText = document.getElementById('performanceText');
+        const leaderboardList = document.getElementById('leaderboardList');
+        const eatGoodSound = document.getElementById('eatGoodSound');
+        const eatBadSound = document.getElementById('eatBadSound');
+        const gameOverSound = document.getElementById('gameOverSound');
+
+        // Load images
+        const ethosImage = new Image();
+        ethosImage.src = 'images/ethos.png';
+        ethosImage.onload = () => console.log('Ethos image loaded');
+        ethosImage.onerror = () => console.error('Ethos image failed to load');
+
+        const bitcoinImage = new Image();
+        bitcoinImage.src = 'images/bitcoin.png';
+        bitcoinImage.onload = () => console.log('Bitcoin image loaded');
+        bitcoinImage.onerror = () => console.error('Bitcoin image failed to load');
+
+        let mouseX = canvas.width / 2;
+        let mouseY = canvas.height / 2;
+        let ethosLogos = [];
+        let bitcoinLogos = [];
+        let score = 1;
+        let timeLeft = 40;
+        let gameRunning = false;
+        let lastTime = performance.now();
+        let lastEthosSpawn = 0;
+        let lastBitcoinSpawn = 0;
+        let ethosSpawnInterval = 1764; // 3000 / 1.7 ≈ 1764ms
+        let bitcoinSpawnInterval = 1764; // 3000 / 1.7 ≈ 1764ms
+        let shipSize = 30;
+        let gameOverReason = '';
+        let playerName = '';
+
+        // Load leaderboard from localStorage
+        let leaderboard = JSON.parse(localStorage.getItem('leaderboard')) || [];
+
+        // Update leaderboard display
+        function updateLeaderboardDisplay() {
+            leaderboard.sort((a, b) => b.score - a.score);
+            leaderboard = leaderboard.slice(0, 15);
+            leaderboardList.innerHTML = '';
+            leaderboard.forEach((entry, index) => {
+                const li = document.createElement('li');
+                li.textContent = `${index + 1}. ${entry.name}: ${entry.score}`;
+                leaderboardList.appendChild(li);
+            });
+        }
+
+        // Save leaderboard to localStorage
+        function saveLeaderboard() {
+            localStorage.setItem('leaderboard', JSON.stringify(leaderboard));
+        }
+
+        // Initialize leaderboard display
+        updateLeaderboardDisplay();
+
+        // Mouse movement tracking
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        // Start game
+        startBtn.addEventListener('click', () => {
+            playerName = playerNameInput.value.trim();
+            if (!playerName || playerName.length > 20) {
+                alert('Please enter a valid name (1-20 characters).');
+                return;
+            }
+            playerName = playerName.replace(/[<>&"']/g, '');
+            gameRunning = true;
+            startOverlay.style.display = 'none';
+            score = 1;
+            timeLeft = 40;
+            ethosLogos = [];
+            bitcoinLogos = [];
+            shipSize = 30;
+            lastTime = performance.now();
+            lastEthosSpawn = 0;
+            lastBitcoinSpawn = 0;
+            ethosSpawnInterval = 1764; // Reset to initial value
+            bitcoinSpawnInterval = 1764; // Reset to initial value
+            gameOverReason = '';
+            requestAnimationFrame(gameLoop);
+        });
+
+        // Restart game
+        restartBtn.addEventListener('click', () => {
+            playerName = playerNameInput.value.trim();
+            if (!playerName || playerName.length > 20) {
+                alert('Please enter a valid name (1-20 characters).');
+                return;
+            }
+            playerName = playerName.replace(/[<>&"']/g, '');
+            gameRunning = true;
+            gameOverScreen.style.display = 'none';
+            score = 1;
+            timeLeft = 40;
+            ethosLogos = [];
+            bitcoinLogos = [];
+            shipSize = 30;
+            lastTime = performance.now();
+            lastEthosSpawn = 0;
+            lastBitcoinSpawn = 0;
+            ethosSpawnInterval = 1764; // Reset to initial value
+            bitcoinSpawnInterval = 1764; // Reset to initial value
+            gameOverReason = '';
+            requestAnimationFrame(gameLoop);
+        });
+
+        // Spawn a new logo (EthOS or Bitcoin) from all sides
+        function spawnLogo(type) {
+            if (gameRunning) {
+                const maxSize = 50;
+                const minSize = 5;
+                const sizeFactor = Math.pow(Math.random(), 2) * (maxSize - minSize) + minSize;
+                const logoSize = Math.floor(sizeFactor);
+                const side = Math.floor(Math.random() * 4); // 0: top, 1: right, 2: bottom, 3: left
+                let x, y, dx, dy;
+                switch (side) {
+                    case 0: // Top
+                        x = Math.random() * canvas.width;
+                        y = -logoSize;
+                        dx = 0;
+                        dy = 1;
+                        break;
+                    case 1: // Right
+                        x = canvas.width + logoSize;
+                        y = Math.random() * canvas.height;
+                        dx = -1;
+                        dy = 0;
+                        break;
+                    case 2: // Bottom
+                        x = Math.random() * canvas.width;
+                        y = canvas.height + logoSize;
+                        dx = 0;
+                        dy = -1;
+                        break;
+                    case 3: // Left
+                        x = -logoSize;
+                        y = Math.random() * canvas.height;
+                        dx = 1;
+                        dy = 0;
+                        break;
+                }
+                const logo = {
+                    x: x,
+                    y: y,
+                    size: logoSize,
+                    speed: 1 + Math.random() * 2,
+                    growthRate: 0.05 + Math.random() * 0.1,
+                    dx: dx,
+                    dy: dy,
+                    type: type
+                };
+                if (type === 'ethos') {
+                    ethosLogos.push(logo);
+                    console.log(`New EthOS logo spawned at (${logo.x}, ${logo.y}) with size ${logo.size} from ${['top', 'right', 'bottom', 'left'][side]}`);
+                } else if (type === 'bitcoin') {
+                    bitcoinLogos.push(logo);
+                    console.log(`New Bitcoin logo spawned at (${logo.x}, ${logo.y}) with size ${logo.size} from ${['top', 'right', 'bottom', 'left'][side]}`);
+                }
+            }
+        }
+
+        // Game loop
+        function gameLoop(currentTime) {
+            if (!gameRunning) return;
+
+            const deltaTime = (currentTime - lastTime) / 1000;
+            lastTime = currentTime;
+
+            // Update timer
+            timeLeft -= deltaTime;
+            timerDisplay.textContent = `Time: ${Math.max(0, Math.floor(timeLeft))}`;
+            if (timeLeft <= 0) {
+                gameOverReason = 'Time Up!';
+                endGame();
+                return;
+            }
+
+            // Update score display
+            scoreDisplay.textContent = `Score: ${Math.floor(score)}`;
+
+            // Check for zero score after 3 seconds
+            if (timeLeft <= 37 && score <= 0) {
+                gameOverReason = 'Zero Score!';
+                endGame();
+                return;
+            }
+
+            // Increase spawn rate every 10 seconds (adjusted for 1.7x)
+            if (Math.floor(score) % 10 === 0 && Math.floor(score) > 0) {
+                ethosSpawnInterval = Math.max(ethosSpawnInterval * 0.588, 588); // 0.9 / 1.7 ≈ 0.588, 1000 / 1.7 ≈ 588
+                bitcoinSpawnInterval = Math.max(bitcoinSpawnInterval * 0.588, 588);
+            }
+
+            // Spawn EthOS logos
+            if (currentTime - lastEthosSpawn >= ethosSpawnInterval) {
+                spawnLogo('ethos');
+                lastEthosSpawn = currentTime;
+            }
+
+            // Spawn Bitcoin logos
+            if (currentTime - lastBitcoinSpawn >= bitcoinSpawnInterval) {
+                spawnLogo('bitcoin');
+                lastBitcoinSpawn = currentTime;
+            }
+
+            // Update EthOS logos
+            for (let i = ethosLogos.length - 1; i >= 0; i--) {
+                const logo = ethosLogos[i];
+                logo.y += logo.speed * logo.dy;
+                logo.x += logo.speed * logo.dx;
+                logo.size += logo.growthRate;
+                const dx = mouseX - logo.x;
+                const dy = mouseY - logo.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                // Movement logic: only larger EthOS logos chase
+                if (distance > logo.size + 10) {
+                    if (logo.size > shipSize) {
+                        const speedX = (dx / distance) * logo.speed * 0.5;
+                        const speedY = (dy / distance) * logo.speed * 0.5;
+                        logo.x += speedX;
+                        logo.y += speedY;
+                    }
+                }
+
+                // Remove off-screen logos
+                if (logo.y < -logo.size || logo.y > canvas.height + logo.size || logo.x < -logo.size || logo.x > canvas.width + logo.size) {
+                    ethosLogos.splice(i, 1);
+                } else {
+                    // Check for eating or collision
+                    const collisionDistance = (shipSize + logo.size) / 2;
+                    if (distance < collisionDistance) {
+                        if (logo.size <= shipSize) {
+                            // Eat the EthOS logo
+                            shipSize += Math.floor(logo.size);
+                            score += Math.floor(logo.size);
+                            ethosLogos.splice(i, 1);
+                            if (ethosImage.complete && gameRunning) eatGoodSound.play();
+                        } else {
+                            // Collision with larger EthOS logo ends game
+                            gameOverReason = 'Hit Larger Logo!';
+                            endGame();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // Update Bitcoin logos
+            for (let i = bitcoinLogos.length - 1; i >= 0; i--) {
+                const logo = bitcoinLogos[i];
+                logo.y += logo.speed * logo.dy;
+                logo.x += logo.speed * logo.dx;
+                logo.size += logo.growthRate;
+                const dx = mouseX - logo.x;
+                const dy = mouseY - logo.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                // Remove off-screen logos
+                if (logo.y < -logo.size || logo.y > canvas.height + logo.size || logo.x < -logo.size || logo.x > canvas.width + logo.size) {
+                    bitcoinLogos.splice(i, 1);
+                } else {
+                    // Check for collision
+                    const collisionDistance = (shipSize + logo.size) / 2;
+                    if (distance < collisionDistance) {
+                        // Eat the Bitcoin logo: reduce score and size
+                        score = Math.max(0, score - Math.floor(logo.size));
+                        shipSize = Math.max(10, shipSize - Math.floor(logo.size));
+                        bitcoinLogos.splice(i, 1);
+                        if (bitcoinImage.complete && gameRunning) eatBadSound.play();
+                        // Check for zero score after deduction (after 3 seconds)
+                        if (timeLeft <= 37 && score <= 0) {
+                            gameOverReason = 'Zero Score!';
+                            endGame();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // Draw
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw spaceship
+            if (ethosImage.complete) {
+                ctx.globalAlpha = 0.8;
+                ctx.drawImage(ethosImage, mouseX - shipSize / 2, mouseY - shipSize / 2, shipSize, shipSize);
+                ctx.globalAlpha = 1.0;
+            } else {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.fillRect(mouseX - shipSize / 2, mouseY - shipSize / 2, shipSize, shipSize);
+                console.error('Ethos image not loaded, using white square');
+            }
+
+            // Draw EthOS logos
+            ethosLogos.forEach(logo => {
+                if (ethosImage.complete) {
+                    ctx.globalAlpha = 0.7;
+                    ctx.drawImage(ethosImage, logo.x - logo.size / 2, logo.y - logo.size / 2, logo.size, logo.size);
+                    ctx.globalAlpha = 1.0;
+                } else {
+                    ctx.fillStyle = 'rgba(128, 128, 128, 0.7)';
+                    ctx.fillRect(logo.x - logo.size / 2, logo.y - logo.size / 2, logo.size, logo.size);
+                    console.error('Ethos image not loaded, using grey square');
+                }
+            });
+
+            // Draw Bitcoin logos
+            bitcoinLogos.forEach(logo => {
+                if (bitcoinImage.complete) {
+                    ctx.globalAlpha = 0.7;
+                    ctx.drawImage(bitcoinImage, logo.x - logo.size / 2, logo.y - logo.size / 2, logo.size, logo.size);
+                    ctx.globalAlpha = 1.0;
+                } else {
+                    ctx.fillStyle = 'rgba(128, 128, 128, 0.7)';
+                    ctx.fillRect(logo.x - logo.size / 2, logo.y - logo.size / 2, logo.size, logo.size);
+                    console.error('Bitcoin image not loaded, using grey square');
+                }
+            });
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // End game
+        function endGame() {
+            gameRunning = false;
+            if (playerName && score > 0) {
+                const existingEntry = leaderboard.find(entry => entry.name === playerName);
+                if (existingEntry) {
+                    if (score > existingEntry.score) {
+                        existingEntry.score = Math.floor(score);
+                    }
+                } else {
+                    leaderboard.push({ name: playerName, score: Math.floor(score) });
+                }
+                saveLeaderboard();
+                updateLeaderboardDisplay();
+            }
+            gameOverScreen.style.display = 'block';
+            if (gameOverSound && gameOverSound.readyState >= 2) gameOverSound.play();
+            if (performanceText) {
+                performanceText.textContent = `${gameOverReason} Final Score: ${Math.floor(score)}`;
+            } else {
+                console.error("performanceText element not found!");
+            }
+        }
+    </script>
+</body>
+</html>
